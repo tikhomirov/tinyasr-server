@@ -101,3 +101,26 @@ systemctl --user enable --now tinyasr-server
 
 Проект распространяется под [GPL-3.0-or-later](LICENSE), как и библиотека TinyASR
 с моделями. Silero VAD — MIT.
+
+## Готовый бинарник
+
+В [Releases](https://github.com/tikhomirov/tinyasr-server/releases) выложен готовый
+бинарник `tinyasr-server-linux-x86_64` (Linux x86_64, glibc, OpenSSL 3).
+
+```bash
+curl -L -o tinyasr-server \
+  https://github.com/tikhomirov/tinyasr-server/releases/latest/download/tinyasr-server-linux-x86_64
+chmod +x tinyasr-server
+```
+
+Модели скачиваются отдельно (см. «Сборка и запуск» выше) в каталог
+`TINYASR_MODEL_DIR` (по умолчанию `/opt/tinyasr/models`):
+
+```bash
+mkdir -p ./models
+curl -L -o ./models/en-ru-uk.tzf.gz \
+  https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/en-ru-uk.tzf.gz
+curl -L -o ./models/silero_vad.onnx.gz \
+  https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/silero_vad.onnx.gz
+TINYASR_MODEL_DIR=./models PORT=8093 ./tinyasr-server
+```
