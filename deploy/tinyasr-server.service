@@ -1,0 +1,20 @@
+[Unit]
+Description=TinyASR speech server (OpenAI-compatible STT)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/mnt/data/tinyasr
+Environment=TINYASR_MODEL_DIR=/mnt/data/tinyasr/models
+Environment=TINYASR_LANG=ru
+Environment=TINYASR_THREADS=2
+Environment=PORT=8093
+Environment=RUST_LOG=info
+# Optional: TTS credentials (Yandex SpeechKit)
+EnvironmentFile=-/mnt/data/tinyasr/tts.env
+ExecStart=/mnt/data/tinyasr/tinyasr-server
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

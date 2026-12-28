@@ -1,0 +1,27 @@
+[package]
+name = "tinyasr-server"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Fast STT/TTS HTTP server: TinyASR for speech recognition, Yandex SpeechKit proxy for TTS"
+repository = "https://github.com/tikhomirov/tinyasr-server"
+
+[dependencies]
+tinyasr = "0.1"
+axum = { version = "0.8", features = ["multipart"] }
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", features = ["json"] }
+tower-http = { version = "0.6", features = ["cors"] }
+symphonia = { version = "0.5", features = ["mp3", "ogg", "wav", "flac", "pcm"] }
+flate2 = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+anyhow = "1"
+bytes = "1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
