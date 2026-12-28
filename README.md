@@ -9,6 +9,45 @@
 - `GET /health` — `{"status":"ok"}`.
 - `GET /ready` — `{"status":"ready","asr_model":"tinyasr-<lang>"}`.
 
+## Быстрый старт (готовый бинарник)
+
+Готовые сборки публикуются в [Releases](https://github.com/tikhomirov/tinyasr-server/releases)
+через GitHub Actions при каждом теге `v*` (без зависимости от системного OpenSSL):
+
+| ОС | Файл |
+| --- | --- |
+| Linux x86_64 | `tinyasr-server-linux-x86_64` |
+| macOS Apple Silicon | `tinyasr-server-macos-arm64` |
+| macOS Intel | `tinyasr-server-macos-x86_64` |
+| Windows x86_64 | `tinyasr-server-windows-x86_64.exe` |
+
+Пример для Linux:
+
+```bash
+curl -L -o tinyasr-server \
+  https://github.com/tikhomirov/tinyasr-server/releases/latest/download/tinyasr-server-linux-x86_64
+chmod +x tinyasr-server
+
+mkdir -p ./models
+curl -L -o ./models/en-ru-uk.tzf.gz \
+  https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/en-ru-uk.tzf.gz
+curl -L -o ./models/silero_vad.onnx.gz \
+  https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/silero_vad.onnx.gz
+
+TINYASR_MODEL_DIR=./models PORT=8092 ./tinyasr-server
+```
+
+Проверка:
+
+```bash
+curl -s http://127.0.0.1:8092/ready
+curl -s -X POST http://127.0.0.1:8092/v1/audio/transcriptions \
+  -F "file=@voice.wav" -F "model=tinyasr" -F "language=ru"
+```
+
+Модели (`en-ru-uk.tzf.gz`, `silero_vad.onnx.gz`) нужны при любом способе установки
+и скачиваются один раз в каталог `TINYASR_MODEL_DIR`.
+
 ## API
 
 ### `POST /v1/audio/transcriptions`
@@ -45,29 +84,24 @@ JSON в формате OpenAI TTS: `{"model":"yandex-speechkit","input":"тек�
 | `TTS_VOICE` | `marina` | Голос TTS по умолчанию |
 | `TTS_SPEED` | `1.0` | Скорость TTS по умолчанию |
 
-## Сборка и запуск
+## Сборка из исходников
+
+Требуется Rust (Cargo). Модели скачиваются так же, как в разделе «Быстрый старт»:
 
 ```bash
 cargo build --release
-
-mkdir -p /opt/tinyasr/models
-curl -L -o /opt/tinyasr/models/en-ru-uk.tzf.gz \
-  https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/en-ru-uk.tzf.gz
-curl -L -o /opt/tinyasr/models/silero_vad.onnx.gz \
-  https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/silero_vad.onnx.gz
-
-TINYASR_MODEL_DIR=/opt/tinyasr/models PORT=8092 ./target/release/tinyasr-server
+TINYASR_MODEL_DIR=./models PORT=8092 ./target/release/tinyasr-server
 ```
 
-Проверка:
-
-```bash
-curl -s http://127.0.0.1:8092/ready
-curl -s -X POST http://127.0.0.1:8092/v1/audio/transcriptions \
-  -F "file=@voice.wav" -F "model=tinyasr" -F "language=ru"
-```
+Готовые сборки для всех ОС собираются workflow `.github/workflows/release.yml`.
 
 ## Подключение клиентов
+
+### BB (голосовой ввод)
+
+Плагин [bb-plugin-tinyasr](https://github.com/tikhomirov/bb-plugin-tinyasr)
+подключает сервер как STT-провайдер; при локальном режиме сам скачивает готовый
+бинарник из Releases и модели.
 
 ### Hex (Custom API remote)
 
@@ -101,33 +135,3 @@ systemctl --user enable --now tinyasr-server
 
 Проект распространяется под [GPL-3.0-or-later](LICENSE), как и библиотека TinyASR
 с моделями. Silero VAD — MIT.
-
-## Готовый бинарник
-
-В [Releases](https://github.com/tikhomirov/tinyasr-server/releases) выложены готовые
-бинарники для всех основных ОС (без зависимости от OpenSSL):
-
-| ОС | Файл |
-| --- | --- |
-| Linux x86_64 | `tinyasr-server-linux-x86_64` |
-| macOS Apple Silicon | `tinyasr-server-macos-arm64` |
-| macOS Intel | `tinyasr-server-macos-x86_64` |
-| Windows x86_64 | `tinyasr-server-windows-x86_64.exe` |
-
-```bash
-curl -L -o tinyasr-server \
-  https://github.com/tikhomirov/tinyasr-server/releases/latest/download/tinyasr-server-linux-x86_64
-chmod +x tinyasr-server
-```
-
-Модели скачиваются отдельно (см. «Сборка и запуск» выше) в каталог
-`TINYASR_MODEL_DIR` (по умолчанию `/opt/tinyasr/models`):
-
-```bash
-mkdir -p ./models
-curl -L -o ./models/en-ru-uk.tzf.gz \
-  https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/en-ru-uk.tzf.gz
-curl -L -o ./models/silero_vad.onnx.gz \
-  https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/silero_vad.onnx.gz
-TINYASR_MODEL_DIR=./models PORT=8093 ./tinyasr-server
-```
