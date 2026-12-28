@@ -1,0 +1,54 @@
+name: Release binaries
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.asset }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            asset: tinyasr-server-linux-x86_64
+            binary: tinyasr-server
+          - os: macos-13
+            target: x86_64-apple-darwin
+            asset: tinyasr-server-macos-x86_64
+            binary: tinyasr-server
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            asset: tinyasr-server-macos-arm64
+            binary: tinyasr-server
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            asset: tinyasr-server-windows-x86_64.exe
+            binary: tinyasr-server.exe
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Build
+        run: cargo build --release --target ${{ matrix.target }}
+      - name: Prepare asset (Unix)
+        if: runner.os != 'Windows'
+        run: cp target/${{ matrix.target }}/release/${{ matrix.binary }} ${{ matrix.asset }}
+      - name: Prepare asset (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Copy-Item target/${{ matrix.target }}/release/${{ matrix.binary }} ${{ matrix.asset }}
+      - name: Upload to release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ matrix.asset }}
+          fail_on_unmatched_files: true

@@ -104,8 +104,15 @@ systemctl --user enable --now tinyasr-server
 
 ## Готовый бинарник
 
-В [Releases](https://github.com/tikhomirov/tinyasr-server/releases) выложен готовый
-бинарник `tinyasr-server-linux-x86_64` (Linux x86_64, glibc, OpenSSL 3).
+В [Releases](https://github.com/tikhomirov/tinyasr-server/releases) выложены готовые
+бинарники для всех основных ОС (без зависимости от OpenSSL):
+
+| ОС | Файл |
+| --- | --- |
+| Linux x86_64 | `tinyasr-server-linux-x86_64` |
+| macOS Apple Silicon | `tinyasr-server-macos-arm64` |
+| macOS Intel | `tinyasr-server-macos-x86_64` |
+| Windows x86_64 | `tinyasr-server-windows-x86_64.exe` |
 
 ```bash
 curl -L -o tinyasr-server \
