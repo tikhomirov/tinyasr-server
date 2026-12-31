@@ -1,5 +1,6 @@
 mod api;
 mod audio;
+mod model_dir;
 mod stt;
 mod tts;
 
@@ -17,9 +18,7 @@ async fn main() -> Result<()> {
         .init();
 
     // --- Config from environment ---
-    let model_dir = PathBuf::from(
-        std::env::var("TINYASR_MODEL_DIR").unwrap_or_else(|_| "/opt/tinyasr/models".into()),
-    );
+    let model_dir: PathBuf = model_dir::resolve_model_dir()?;
     let asr_file = std::env::var("TINYASR_ASR_FILE").unwrap_or_else(|_| "en-ru-uk.tzf.gz".into());
     let vad_file =
         std::env::var("TINYASR_VAD_FILE").unwrap_or_else(|_| "silero_vad.onnx.gz".into());

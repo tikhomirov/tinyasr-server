@@ -37,6 +37,21 @@ curl -L -o ./models/silero_vad.onnx.gz \
 TINYASR_MODEL_DIR=./models PORT=8092 ./tinyasr-server
 ```
 
+Пример для Windows (PowerShell) — положите `models` рядом с `.exe`:
+
+```powershell
+Invoke-WebRequest -Uri "https://github.com/tikhomirov/tinyasr-server/releases/latest/download/tinyasr-server-windows-x86_64.exe" -OutFile tinyasr-server.exe
+
+New-Item -ItemType Directory -Force -Path .\models | Out-Null
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/en-ru-uk.tzf.gz" -OutFile .\models\en-ru-uk.tzf.gz
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/silero_vad.onnx.gz" -OutFile .\models\silero_vad.onnx.gz
+
+# по умолчанию на Windows ищется .\models рядом с exe; можно задать явно:
+# $env:TINYASR_MODEL_DIR = (Resolve-Path .\models).Path
+$env:PORT = "8092"
+.\tinyasr-server.exe
+```
+
 Проверка:
 
 ```bash
@@ -72,7 +87,7 @@ JSON в формате OpenAI TTS: `{"model":"yandex-speechkit","input":"тек�
 
 | Переменная | По умолчанию | Описание |
 | --- | --- | --- |
-| `TINYASR_MODEL_DIR` | `/opt/tinyasr/models` | Каталог с моделями |
+| `TINYASR_MODEL_DIR` | Linux/macOS: `/opt/tinyasr/models`; Windows: `models` рядом с `.exe` | Каталог с моделями (если задан — используется как есть) |
 | `TINYASR_ASR_FILE` | `en-ru-uk.tzf.gz` | Файл ASR-модели (`.gz` распаковывается в `cache/`) |
 | `TINYASR_VAD_FILE` | `silero_vad.onnx.gz` | Файл Silero VAD |
 | `TINYASR_LANG` | `ru` | Язык по умолчанию |
