@@ -23,6 +23,21 @@ pub struct TtsRequest {
     pub speed: Option<f64>,
 }
 
+/// Choose the default TTS speed: `TTS_SPEED` takes priority, `YANDEX_TTS_SPEED`
+/// is kept as a legacy fallback. Invalid values silently fall back to the next
+/// candidate, and finally to `1.0`.
+pub fn resolve_tts_speed(primary: Option<&str>, legacy: Option<&str>) -> f64 {
+    primary
+        .and_then(|s| s.trim().parse::<f64>().ok())
+        .filter(|v| v.is_finite())
+        .or_else(|| {
+            legacy
+                .and_then(|s| s.trim().parse::<f64>().ok())
+                .filter(|v| v.is_finite())
+        })
+        .unwrap_or(1.0)
+}
+
 fn default_format() -> String {
     "mp3".into()
 }
@@ -33,10 +48,10 @@ impl TtsClient {
         let folder_id =
             std::env::var("YANDEX_TTS_FOLDER_ID").context("YANDEX_TTS_FOLDER_ID not set")?;
         let default_voice = std::env::var("TTS_VOICE").unwrap_or_else(|_| "marina".into());
-        let default_speed: f64 = std::env::var("YANDEX_TTS_SPEED")
-            .ok()
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(1.0);
+        let default_speed = resolve_tts_speed(
+            std::env::var("TTS_SPEED").ok().as_deref(),
+            std::env::var("YANDEX_TTS_SPEED").ok().as_deref(),
+        );
 
         Ok(Self {
             client: reqwest::Client::new(),
@@ -85,5 +100,32 @@ impl TtsClient {
 
         let bytes = resp.bytes().await.context("read tts response")?;
         Ok(bytes.to_vec())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::resolve_tts_speed;
+
+    #[test]
+    fn primary_takes_priority() {
+        assert_eq!(resolve_tts_speed(Some("1.5"), Some("0.8")), 1.5);
+    }
+
+    #[test]
+    fn legacy_fallback() {
+        assert_eq!(resolve_tts_speed(None, Some("0.8")), 0.8);
+    }
+
+    #[test]
+    fn default_is_one() {
+        assert_eq!(resolve_tts_speed(None, None), 1.0);
+    }
+
+    #[test]
+    fn invalid_primary_uses_legacy_then_default() {
+        assert_eq!(resolve_tts_speed(Some("fast"), Some("0.7")), 0.7);
+        assert_eq!(resolve_tts_speed(Some("fast"), Some("nope")), 1.0);
+        assert_eq!(resolve_tts_speed(Some("NaN"), None), 1.0);
     }
 }

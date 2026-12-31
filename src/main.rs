@@ -44,6 +44,12 @@ async fn main() -> Result<()> {
             asr_path.display()
         );
     }
+    if !vad_path.exists() {
+        anyhow::bail!(
+            "VAD model (silero_vad.onnx.gz) not found: {} — download TelegramMessenger/TinyASR models/en-ru-uk.tzf.gz and models/silero_vad.onnx.gz",
+            vad_path.display()
+        );
+    }
     let stt = stt::SttEngine::load(&asr_path, &vad_path, &lang, threads, &cache_dir)?;
     let stt = Arc::new(stt);
 
